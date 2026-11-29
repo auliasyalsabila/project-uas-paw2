@@ -43,6 +43,11 @@ app.use((req, res) => {
 
 // Menjalankan server lokal
 if (require.main === module) {
+  if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET belum diisi di .env');
+    process.exit(1);
+  }
+
   const PORT = process.env.PORT || 5000;
 
   connectDB()

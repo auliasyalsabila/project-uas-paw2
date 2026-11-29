@@ -29,7 +29,7 @@ exports.getById = async (req, res) => {
 
 exports.create = async (req, res) => {
   try {
-    const category = await Category.create(req.body);
+    const category = await Category.create(req.body || {});
     res.status(201).json(category);
   } catch (error) {
     console.error('Gagal menambahkan kategori:', error.message);
@@ -41,7 +41,7 @@ exports.update = async (req, res) => {
   try {
     const category = await Category.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      req.body || {},
       { new: true, runValidators: true }
     );
 

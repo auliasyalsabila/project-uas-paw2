@@ -44,7 +44,7 @@ exports.getById = async (req, res) => {
 
 exports.create = async (req, res) => {
   try {
-    const product = await Product.create(req.body);
+    const product = await Product.create(req.body || {});
     res.status(201).json(product);
   } catch (error) {
     console.error('Gagal menambahkan produk:', error.message);
@@ -56,7 +56,7 @@ exports.update = async (req, res) => {
   try {
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      req.body || {},
       { new: true, runValidators: true }
     );
 

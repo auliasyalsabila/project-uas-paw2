@@ -61,7 +61,7 @@ exports.checkout = async (req, res) => {
   let orderCreated = false;
 
   try {
-    const { alamat } = req.body;
+    const { alamat } = req.body || {};
 
     if (typeof alamat !== 'string' || !alamat.trim()) {
       return res.status(400).json({ message: 'Alamat wajib diisi' });
@@ -159,7 +159,12 @@ exports.checkout = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const { status } = req.body || {};
+
+    if (!status) {
+      return res.status(400).json({ message: 'Status pesanan wajib diisi' });
+    }
+
     const order = await Order.findById(req.params.id);
 
     if (!order) {

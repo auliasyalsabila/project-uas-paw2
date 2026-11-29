@@ -16,7 +16,7 @@ exports.getCart = async (req, res) => {
 
 exports.addItem = async (req, res) => {
   try {
-    const { produk, jumlah } = req.body;
+    const { produk, jumlah } = req.body || {};
     const jumlahAngka = Number(jumlah);
 
     if (!Number.isInteger(jumlahAngka) || jumlahAngka < 1) {
@@ -58,6 +58,13 @@ exports.addItem = async (req, res) => {
 
 exports.updateItem = async (req, res) => {
   try {
+    const body = req.body || {};
+    const jumlah = Number(body.jumlah);
+
+    if (!Number.isInteger(jumlah) || jumlah < 1) {
+      return res.status(400).json({ message: 'Jumlah tidak valid' });
+    }
+
     const cart = await Cart.findOne({ user: req.user.id });
 
     if (!cart) {
@@ -70,12 +77,6 @@ exports.updateItem = async (req, res) => {
 
     if (!item) {
       return res.status(404).json({ message: 'Produk tidak ada di keranjang' });
-    }
-
-    const jumlah = Number(req.body.jumlah);
-
-    if (!Number.isInteger(jumlah) || jumlah < 1) {
-      return res.status(400).json({ message: 'Jumlah tidak valid' });
     }
 
     item.jumlah = jumlah;

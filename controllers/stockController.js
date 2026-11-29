@@ -29,15 +29,16 @@ exports.getByProduct = async (req, res) => {
 
 exports.create = async (req, res) => {
   try {
+    const body = req.body || {};
     const existingStock = await Stock.findOne({
-      produk: req.body.produk
+      produk: body.produk
     });
 
     if (existingStock) {
       return res.status(400).json({ message: 'Stok produk sudah tersedia' });
     }
 
-    const stock = await Stock.create(req.body);
+    const stock = await Stock.create(body);
     res.status(201).json(stock);
   } catch (error) {
     console.error('Gagal menambahkan stok:', error.message);
@@ -47,9 +48,15 @@ exports.create = async (req, res) => {
 
 exports.update = async (req, res) => {
   try {
+    const { jumlahStok } = req.body || {};
+
+    if (jumlahStok === undefined) {
+      return res.status(400).json({ message: 'Data stok tidak valid' });
+    }
+
     const stock = await Stock.findOneAndUpdate(
       { produk: req.params.productId },
-      { jumlahStok: req.body.jumlahStok },
+      { jumlahStok },
       { new: true, runValidators: true }
     );
 
