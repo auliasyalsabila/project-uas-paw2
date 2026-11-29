@@ -173,8 +173,8 @@ exports.updateStatus = async (req, res) => {
 
     const transitions = {
       'Menunggu Pembayaran': ['Dibatalkan'],
-      Diproses: ['Dikirim', 'Dibatalkan'],
-      Dikirim: ['Selesai'],
+      Diproses: ['Siap Diambil', 'Dibatalkan'],
+      'Siap Diambil': ['Selesai'],
       Selesai: [],
       Dibatalkan: []
     };

@@ -74,12 +74,22 @@ Semua endpoint diawali `/api`. Endpoint GET produk, kategori, dan stok bersifat 
 | GET | `/api/orders` | Ya | Tidak | — |
 | GET | `/api/orders/:id` | Ya | Tidak | `:id` ObjectId pesanan |
 | POST | `/api/orders/checkout` | Ya | Tidak | `{"alamat":"Jalan Contoh No. 1"}` |
-| PUT | `/api/orders/:id/status` | Ya | Ya | `{"status":"Dikirim"}` |
+| PUT | `/api/orders/:id/status` | Ya | Ya | `{"status":"Siap Diambil"}` |
 | GET | `/api/transactions` | Ya | Ya | — |
 | GET | `/api/transactions/:id` | Ya | Tidak | `:id` ObjectId transaksi; user hanya dapat melihat transaksi miliknya |
 | POST | `/api/transactions/pay` | Ya | Tidak | `{"pesanan":"<ObjectId>","metodePembayaran":"Transfer Bank"}` |
 
-Status pesanan yang dapat diubah admin: `Menunggu Pembayaran` → `Dibatalkan`; `Diproses` → `Dikirim` atau `Dibatalkan`; `Dikirim` → `Selesai`. Pembayaran mengubah status `Menunggu Pembayaran` menjadi `Diproses`.
+Status pesanan yang dapat diubah admin: `Menunggu Pembayaran` → `Dibatalkan`; `Diproses` → `Siap Diambil` atau `Dibatalkan`; `Siap Diambil` → `Selesai`. Pembayaran mengubah status `Menunggu Pembayaran` menjadi `Diproses`.
+
+## Catatan untuk front end
+
+1. Alur status: `Menunggu Pembayaran` → (bayar) `Diproses` → `Siap Diambil` → `Selesai`. Pesanan hanya dapat dibatalkan dari `Menunggu Pembayaran` atau `Diproses`. Perpindahan `Menunggu Pembayaran` ke `Diproses` terjadi otomatis melalui endpoint pembayaran, bukan endpoint status.
+2. Pesanan diambil langsung di toko. Karena checkout mewajibkan field `alamat`, kirim teks seperti `"Ambil di toko"` pada field tersebut.
+3. Header `Authorization` menerima token polos atau format `Bearer <token>`.
+4. Checkout menggunakan `POST /api/orders/checkout` (bukan `POST /api/orders`). Transaksi dibuat melalui `POST /api/transactions/pay`.
+5. Daftar produk tidak memuat stok; ambil stok melalui `GET /api/stocks` atau `GET /api/stocks/:productId`.
+6. Field `gambar` pada produk berisi alamat gambar (URL); tidak ada fitur upload.
+7. Jika database sudah memiliki pesanan berstatus lama `Dikirim`, jalankan migrasi satu kali dengan `node scripts/migrateStatus.js`. Jangan jalankan bila tidak ada data lama yang perlu dimigrasikan.
 
 ## Alur pemakaian
 
