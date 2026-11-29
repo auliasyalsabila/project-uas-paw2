@@ -5,12 +5,25 @@ const router = express.Router();
 const orderController = require('../controllers/orderController');
 const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
+const databaseMiddleware = require('../middleware/databaseMiddleware');
+const validateObjectId = require('../middleware/validateObjectId');
 
-router.use(authMiddleware);
-
-router.get('/', orderController.getAll);
-router.get('/:id', orderController.getById);
-router.post('/checkout', orderController.checkout);
-router.put('/:id/status', adminMiddleware, orderController.updateStatus);
+router.get('/', databaseMiddleware, authMiddleware, orderController.getAll);
+router.get(
+  '/:id',
+  databaseMiddleware,
+  authMiddleware,
+  validateObjectId({ params: ['id'] }),
+  orderController.getById
+);
+router.post('/checkout', databaseMiddleware, authMiddleware, orderController.checkout);
+router.put(
+  '/:id/status',
+  databaseMiddleware,
+  authMiddleware,
+  adminMiddleware,
+  validateObjectId({ params: ['id'] }),
+  orderController.updateStatus
+);
 
 module.exports = router;

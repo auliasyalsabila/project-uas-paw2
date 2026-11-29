@@ -1,0 +1,26 @@
+{
+  "users": [
+    { "nama": "Admin ATKMart", "email": "admin@atkmart.test", "password": "Admin123!", "role": "admin" },
+    { "nama": "Pembeli Contoh", "email": "user@atkmart.test", "password": "User123!", "role": "user" }
+  ],
+  "categories": [
+    { "namaKategori": "Alat Tulis", "deskripsi": "Pulpen, pensil, spidol, dan perlengkapan menulis lainnya" },
+    { "namaKategori": "Kertas & Buku", "deskripsi": "Kertas HVS, buku tulis, dan sticky notes" },
+    { "namaKategori": "Perlengkapan Kantor", "deskripsi": "Stapler, gunting, dan peralatan kantor sehari-hari" },
+    { "namaKategori": "Penyimpanan & Arsip", "deskripsi": "Map, ordner, dan perlengkapan pengarsipan dokumen" }
+  ],
+  "products": [
+    { "namaProduk": "Pulpen Standard AE7 Hitam", "deskripsi": "Pulpen tinta hitam, isi 1 pcs", "harga": 3500, "kategori": "Alat Tulis", "jumlahStok": 200 },
+    { "namaProduk": "Pulpen Gel 0.5 Biru", "deskripsi": "Pulpen gel mata 0.5 mm, tinta biru", "harga": 5000, "kategori": "Alat Tulis", "jumlahStok": 150 },
+    { "namaProduk": "Pensil 2B", "deskripsi": "Pensil kayu 2B untuk menulis dan ujian", "harga": 2500, "kategori": "Alat Tulis", "jumlahStok": 300 },
+    { "namaProduk": "Spidol Whiteboard Hitam", "deskripsi": "Spidol papan tulis putih, tinta hitam", "harga": 9000, "kategori": "Alat Tulis", "jumlahStok": 80 },
+    { "namaProduk": "Penghapus Putih", "deskripsi": "Penghapus pensil ukuran sedang", "harga": 2000, "kategori": "Alat Tulis", "jumlahStok": 120 },
+    { "namaProduk": "Kertas HVS A4 80gsm (1 Rim)", "deskripsi": "Kertas HVS A4 isi 500 lembar", "harga": 52000, "kategori": "Kertas & Buku", "jumlahStok": 40 },
+    { "namaProduk": "Buku Tulis 38 Lembar", "deskripsi": "Buku tulis bergaris isi 38 lembar", "harga": 5500, "kategori": "Kertas & Buku", "jumlahStok": 100 },
+    { "namaProduk": "Sticky Notes 3x3", "deskripsi": "Kertas catatan tempel warna-warni", "harga": 7500, "kategori": "Kertas & Buku", "jumlahStok": 60 },
+    { "namaProduk": "Stapler Kecil", "deskripsi": "Stapler ukuran kecil dengan isi staples", "harga": 15000, "kategori": "Perlengkapan Kantor", "jumlahStok": 25 },
+    { "namaProduk": "Gunting Kantor", "deskripsi": "Gunting stainless untuk keperluan kantor", "harga": 12000, "kategori": "Perlengkapan Kantor", "jumlahStok": 0 },
+    { "namaProduk": "Map Plastik Folder", "deskripsi": "Map plastik untuk dokumen A4", "harga": 3000, "kategori": "Penyimpanan & Arsip", "jumlahStok": 3 },
+    { "namaProduk": "Ordner Folio", "deskripsi": "Ordner arsip ukuran folio", "harga": 38000, "kategori": "Penyimpanan & Arsip", "jumlahStok": 15 }
+  ]
+}

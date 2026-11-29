@@ -2,10 +2,20 @@
 const User = require('../models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { validateRegister, validateLogin } = require('../config/validation');
 
 exports.register = async (req, res) => {
+  const { error, value } = validateRegister(req.body);
+
+  if (error) {
+    return res.status(400).json({
+      status: 400,
+      message: error.details[0].message
+    });
+  }
+
   try {
-    const { nama, email, password } = req.body;
+    const { nama, email, password } = value;
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -29,13 +39,27 @@ exports.register = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.code === 11000) {
+      return res.status(400).json({ message: 'Email sudah terdaftar' });
+    }
+
+    console.error('Registrasi gagal:', error.message);
+    res.status(500).json({ message: 'Registrasi gagal' });
   }
 };
 
 exports.login = async (req, res) => {
+  const { error, value } = validateLogin(req.body);
+
+  if (error) {
+    return res.status(400).json({
+      status: 400,
+      message: error.details[0].message
+    });
+  }
+
   try {
-    const { email, password } = req.body;
+    const { email, password } = value;
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -50,7 +74,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: '1d' }
+      { expiresIn: process.env.JWT_EXPIRES_IN || '1d' }
     );
 
     res.json({
@@ -64,6 +88,7 @@ exports.login = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Login gagal:', error.message);
+    res.status(500).json({ message: 'Login gagal' });
   }
 };

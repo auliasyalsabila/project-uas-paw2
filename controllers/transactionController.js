@@ -1,6 +1,7 @@
 
 const Transaction = require('../models/transactionModel');
 const Order = require('../models/orderModel');
+const validateObjectId = require('../middleware/validateObjectId');
 
 exports.getAll = async (req, res) => {
   try {
@@ -12,28 +13,49 @@ exports.getAll = async (req, res) => {
 
     res.json(transactions);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil daftar transaksi:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil daftar transaksi' });
   }
 };
 
 exports.getById = async (req, res) => {
   try {
     const transaction = await Transaction.findById(req.params.id)
-      .populate('pesanan');
+      .populate({
+        path: 'pesanan',
+        populate: { path: 'user', select: 'nama email' }
+      });
 
     if (!transaction) {
       return res.status(404).json({ message: 'Transaksi tidak ditemukan' });
     }
 
+    const ownerId = transaction.pesanan && transaction.pesanan.user
+      ? transaction.pesanan.user._id.toString()
+      : null;
+
+    if (req.user.role !== 'admin' && ownerId !== req.user.id) {
+      return res.status(404).json({ message: 'Transaksi tidak ditemukan' });
+    }
+
     res.json(transaction);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil transaksi:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil transaksi' });
   }
 };
 
 exports.pay = async (req, res) => {
   try {
     const { pesanan, metodePembayaran } = req.body;
+
+    if (!validateObjectId.isValidObjectId(pesanan)) {
+      return res.status(400).json({ message: 'ID tidak valid' });
+    }
+
+    if (typeof metodePembayaran !== 'string' || !metodePembayaran.trim()) {
+      return res.status(400).json({ message: 'Metode pembayaran wajib diisi' });
+    }
 
     const order = await Order.findById(pesanan);
 
@@ -67,7 +89,7 @@ exports.pay = async (req, res) => {
 
     const transaction = await Transaction.create({
       pesanan,
-      metodePembayaran,
+      metodePembayaran: metodePembayaran.trim(),
       jumlahPembayaran: order.totalHarga,
       statusPembayaran: 'Berhasil',
       tanggalPembayaran: new Date()
@@ -81,6 +103,7 @@ exports.pay = async (req, res) => {
       data: transaction
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Pembayaran gagal:', error.message);
+    res.status(500).json({ message: 'Pembayaran gagal' });
   }
 };

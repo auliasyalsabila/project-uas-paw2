@@ -11,7 +11,7 @@ const productRoute = require('./routes/productRoutes');
 const stockRoute = require('./routes/stockRoutes');
 const cartRoute = require('./routes/cartRoutes');
 const orderRoute = require('./routes/orderRoutes');
-const transactionRoute = require('./routes/transactionRoute');
+const transactionRoute = require('./routes/transactionRoutes');
 
 const app = express();
 
@@ -45,11 +45,16 @@ app.use((req, res) => {
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
 
-  connectDB().then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server berjalan di http://localhost:${PORT}`);
+  connectDB()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server berjalan di http://localhost:${PORT}`);
+      });
+    })
+    .catch(() => {
+      console.error('Server gagal terhubung ke database');
+      process.exit(1);
     });
-  });
 }
 
 // Mengekspor aplikasi untuk Vercel

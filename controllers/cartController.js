@@ -9,21 +9,23 @@ exports.getCart = async (req, res) => {
 
     res.json(cart || { items: [] });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil keranjang:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil keranjang' });
   }
 };
 
 exports.addItem = async (req, res) => {
   try {
     const { produk, jumlah } = req.body;
+    const jumlahAngka = Number(jumlah);
+
+    if (!Number.isInteger(jumlahAngka) || jumlahAngka < 1) {
+      return res.status(400).json({ message: 'Jumlah tidak valid' });
+    }
 
     const productExists = await Product.findById(produk);
     if (!productExists) {
       return res.status(404).json({ message: 'Produk tidak ditemukan' });
-    }
-
-    if (!jumlah || jumlah < 1) {
-      return res.status(400).json({ message: 'Jumlah tidak valid' });
     }
 
     let cart = await Cart.findOne({ user: req.user.id });
@@ -37,9 +39,9 @@ exports.addItem = async (req, res) => {
     );
 
     if (itemIndex > -1) {
-      cart.items[itemIndex].jumlah += jumlah;
+      cart.items[itemIndex].jumlah += jumlahAngka;
     } else {
-      cart.items.push({ produk, jumlah });
+      cart.items.push({ produk, jumlah: jumlahAngka });
     }
 
     await cart.save();
@@ -49,7 +51,8 @@ exports.addItem = async (req, res) => {
       data: cart
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal menambahkan produk ke keranjang:', error.message);
+    res.status(500).json({ message: 'Gagal menambahkan produk ke keranjang' });
   }
 };
 
@@ -83,7 +86,8 @@ exports.updateItem = async (req, res) => {
       data: cart
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal memperbarui jumlah keranjang:', error.message);
+    res.status(500).json({ message: 'Gagal memperbarui jumlah keranjang' });
   }
 };
 
@@ -106,6 +110,7 @@ exports.removeItem = async (req, res) => {
       data: cart
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal menghapus produk dari keranjang:', error.message);
+    res.status(500).json({ message: 'Gagal menghapus produk dari keranjang' });
   }
 };

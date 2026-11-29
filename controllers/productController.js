@@ -1,12 +1,15 @@
 
 const Product = require('../models/productModel');
+const Stock = require('../models/stockModel');
+const Cart = require('../models/cartModel');
 
 exports.getAll = async (req, res) => {
   try {
     const filter = {};
 
     if (req.query.nama) {
-      filter.namaProduk = { $regex: req.query.nama, $options: 'i' };
+      const nama = String(req.query.nama).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.namaProduk = { $regex: nama, $options: 'i' };
     }
 
     if (req.query.kategori) {
@@ -18,7 +21,8 @@ exports.getAll = async (req, res) => {
 
     res.json(products);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil daftar produk:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil daftar produk' });
   }
 };
 
@@ -33,7 +37,8 @@ exports.getById = async (req, res) => {
 
     res.json(product);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil produk:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil produk' });
   }
 };
 
@@ -42,7 +47,8 @@ exports.create = async (req, res) => {
     const product = await Product.create(req.body);
     res.status(201).json(product);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Gagal menambahkan produk:', error.message);
+    res.status(400).json({ message: 'Data produk tidak valid' });
   }
 };
 
@@ -60,20 +66,32 @@ exports.update = async (req, res) => {
 
     res.json(product);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Gagal memperbarui produk:', error.message);
+    res.status(400).json({ message: 'Data produk tidak valid' });
   }
 };
 
 exports.remove = async (req, res) => {
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findById(req.params.id);
 
     if (!product) {
       return res.status(404).json({ message: 'Produk tidak ditemukan' });
     }
 
+    await Promise.all([
+      Stock.deleteMany({ produk: product._id }),
+      Cart.updateMany(
+        { 'items.produk': product._id },
+        { $pull: { items: { produk: product._id } } }
+      )
+    ]);
+
+    await product.deleteOne();
+
     res.json({ message: 'Produk berhasil dihapus' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal menghapus produk:', error.message);
+    res.status(500).json({ message: 'Gagal menghapus produk' });
   }
 };

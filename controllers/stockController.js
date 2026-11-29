@@ -6,7 +6,8 @@ exports.getAll = async (req, res) => {
     const stocks = await Stock.find().populate('produk');
     res.json(stocks);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil daftar stok:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil daftar stok' });
   }
 };
 
@@ -21,7 +22,8 @@ exports.getByProduct = async (req, res) => {
 
     res.json(stock);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Gagal mengambil stok:', error.message);
+    res.status(500).json({ message: 'Gagal mengambil stok' });
   }
 };
 
@@ -38,7 +40,8 @@ exports.create = async (req, res) => {
     const stock = await Stock.create(req.body);
     res.status(201).json(stock);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Gagal menambahkan stok:', error.message);
+    res.status(400).json({ message: 'Data stok tidak valid' });
   }
 };
 
@@ -56,6 +59,7 @@ exports.update = async (req, res) => {
 
     res.json(stock);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Gagal memperbarui stok:', error.message);
+    res.status(400).json({ message: 'Data stok tidak valid' });
   }
 };

@@ -5,11 +5,32 @@ const router = express.Router();
 const categoryController = require('../controllers/categoryController');
 const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
+const databaseMiddleware = require('../middleware/databaseMiddleware');
+const validateObjectId = require('../middleware/validateObjectId');
 
-router.get('/', categoryController.getAll);
-router.get('/:id', categoryController.getById);
-router.post('/', authMiddleware, adminMiddleware, categoryController.create);
-router.put('/:id', authMiddleware, adminMiddleware, categoryController.update);
-router.delete('/:id', authMiddleware, adminMiddleware, categoryController.remove);
+router.get('/', databaseMiddleware, categoryController.getAll);
+router.get(
+  '/:id',
+  databaseMiddleware,
+  validateObjectId({ params: ['id'] }),
+  categoryController.getById
+);
+router.post('/', databaseMiddleware, authMiddleware, adminMiddleware, categoryController.create);
+router.put(
+  '/:id',
+  databaseMiddleware,
+  authMiddleware,
+  adminMiddleware,
+  validateObjectId({ params: ['id'] }),
+  categoryController.update
+);
+router.delete(
+  '/:id',
+  databaseMiddleware,
+  authMiddleware,
+  adminMiddleware,
+  validateObjectId({ params: ['id'] }),
+  categoryController.remove
+);
 
 module.exports = router;
