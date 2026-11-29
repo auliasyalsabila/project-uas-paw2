@@ -8,9 +8,9 @@ const stockSchema = new mongoose.Schema({
     required: true
   },
   jumlahStok: {
-    type: Number,
-    required: true,
-    default: 0
+    type: Number, required: true, default: 0,
+    min: [0, 'Stok tidak boleh negatif'],
+    validate: { validator: Number.isInteger, message: 'Stok harus bilangan bulat' }
   }
 }, { timestamps: true });
 
