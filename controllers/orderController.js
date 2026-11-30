@@ -2,6 +2,8 @@
 const Order = require('../models/orderModel');
 const Cart = require('../models/cartModel');
 const Stock = require('../models/stockModel');
+const { errorHttp } = require('../middlewares/errorHandler');
+const { parsePagination, parseSort } = require('../utils/queryHelper');
 
 const restoreStock = async (updates) => {
   const results = await Promise.all(
@@ -19,41 +21,50 @@ const restoreStock = async (updates) => {
 };
 
 exports.getAll = async (req, res) => {
-  try {
-    const filter = req.user.role === 'admin'
-      ? {}
-      : { user: req.user.id };
+  const filter = req.user.role === 'admin'
+    ? {}
+    : { user: req.user.id };
 
-    const orders = await Order.find(filter)
-      .populate('user', 'nama email')
-      .populate('items.produk');
-
-    res.json(orders);
-  } catch (error) {
-    console.error('Gagal mengambil daftar pesanan:', error.message);
-    res.status(500).json({ message: 'Gagal mengambil daftar pesanan' });
+  if (req.query.status !== undefined) {
+    const status = String(req.query.status);
+    const statusBoleh = [
+      'Menunggu Pembayaran', 'Diproses', 'Siap Diambil', 'Selesai', 'Dibatalkan'
+    ];
+    if (!statusBoleh.includes(status)) {
+      throw errorHttp(400, `status hanya boleh: ${statusBoleh.join(', ')}`);
+    }
+    filter.status = status;
   }
+
+  const { page, limit, skip } = parsePagination(req.query);
+  const sort = parseSort(req.query, ['createdAt', 'totalHarga']);
+  const [data, total] = await Promise.all([
+    Order.find(filter)
+      .populate('user', 'nama email')
+      .populate('items.produk')
+      .sort(sort)
+      .skip(skip)
+      .limit(limit),
+    Order.countDocuments(filter)
+  ]);
+
+  res.json({ data, page, limit, total, totalPages: Math.ceil(total / limit) });
 };
 
 exports.getById = async (req, res) => {
-  try {
-    const filter = req.user.role === 'admin'
-      ? { _id: req.params.id }
-      : { _id: req.params.id, user: req.user.id };
+  const filter = req.user.role === 'admin'
+    ? { _id: req.params.id }
+    : { _id: req.params.id, user: req.user.id };
 
-    const order = await Order.findOne(filter)
-      .populate('items.produk')
-      .populate('user', 'nama email');
+  const order = await Order.findOne(filter)
+    .populate('items.produk')
+    .populate('user', 'nama email');
 
-    if (!order) {
-      return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
-    }
-
-    res.json(order);
-  } catch (error) {
-    console.error('Gagal mengambil pesanan:', error.message);
-    res.status(500).json({ message: 'Gagal mengambil pesanan' });
+  if (!order) {
+    return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
   }
+
+  res.json(order);
 };
 
 exports.checkout = async (req, res) => {
@@ -61,7 +72,7 @@ exports.checkout = async (req, res) => {
   let orderCreated = false;
 
   try {
-    const { alamat } = req.body || {};
+    const { alamat } = req.body ?? {};
 
     if (typeof alamat !== 'string' || !alamat.trim()) {
       return res.status(400).json({ message: 'Alamat wajib diisi' });
@@ -79,9 +90,7 @@ exports.checkout = async (req, res) => {
 
     for (const item of cart.items) {
       if (!item.produk) {
-        const error = new Error('Produk di keranjang tidak ditemukan');
-        error.status = 400;
-        throw error;
+        throw errorHttp(400, 'Produk di keranjang tidak ditemukan');
       }
 
       const stock = await Stock.findOneAndUpdate(
@@ -94,9 +103,7 @@ exports.checkout = async (req, res) => {
       );
 
       if (!stock) {
-        const error = new Error(`Stok ${item.produk.namaProduk} tidak mencukupi`);
-        error.status = 400;
-        throw error;
+        throw errorHttp(400, `Stok ${item.produk.namaProduk} tidak mencukupi`);
       }
 
       stockUpdates.push({ productId: item.produk._id, jumlah: item.jumlah });
@@ -134,91 +141,66 @@ exports.checkout = async (req, res) => {
     });
   } catch (error) {
     if (!orderCreated && stockUpdates.length > 0) {
-      try {
-        await restoreStock(stockUpdates);
-      } catch (rollbackError) {
-        console.error('Pengembalian stok checkout gagal:', rollbackError.message);
-        return res.status(500).json({
-          message: 'Checkout gagal dan stok tidak berhasil dikembalikan'
-        });
-      }
+      await restoreStock(stockUpdates);
     }
 
-    if (error.status === 400) {
-      return res.status(400).json({ message: error.message });
+    if (orderCreated && error.status === undefined) {
+      throw errorHttp(500, 'Pesanan dibuat, tetapi keranjang gagal dikosongkan');
     }
-
-    console.error('Checkout gagal:', error.message);
-    res.status(500).json({
-      message: orderCreated
-        ? 'Pesanan dibuat, tetapi keranjang gagal dikosongkan'
-        : 'Checkout gagal'
-    });
+    throw error;
   }
 };
 
 exports.updateStatus = async (req, res) => {
-  try {
-    const { status } = req.body || {};
+  const { status } = req.body ?? {};
 
-    if (!status) {
-      return res.status(400).json({ message: 'Status pesanan wajib diisi' });
-    }
+  if (!status) {
+    return res.status(400).json({ message: 'Status pesanan wajib diisi' });
+  }
 
-    const order = await Order.findById(req.params.id);
+  const order = await Order.findById(req.params.id);
 
-    if (!order) {
+  if (!order) {
+    return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+  }
+
+  const transitions = {
+    'Menunggu Pembayaran': ['Dibatalkan'],
+    Diproses: ['Siap Diambil', 'Dibatalkan'],
+    'Siap Diambil': ['Selesai'],
+    Selesai: [],
+    Dibatalkan: []
+  };
+
+  if (!transitions[order.status]?.includes(status)) {
+    return res.status(400).json({
+      message: `Transisi status tidak valid: ${order.status} ke ${status}`
+    });
+  }
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    { _id: order._id, status: order.status },
+    { status },
+    { new: true, runValidators: true }
+  );
+
+  if (!updatedOrder) {
+    const latestOrder = await Order.findById(req.params.id);
+    if (!latestOrder) {
       return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
     }
 
-    const transitions = {
-      'Menunggu Pembayaran': ['Dibatalkan'],
-      Diproses: ['Siap Diambil', 'Dibatalkan'],
-      'Siap Diambil': ['Selesai'],
-      Selesai: [],
-      Dibatalkan: []
-    };
-
-    if (!transitions[order.status]?.includes(status)) {
-      return res.status(400).json({
-        message: `Transisi status tidak valid: ${order.status} ke ${status}`
-      });
-    }
-
-    const updatedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, status: order.status },
-      { status },
-      { new: true, runValidators: true }
-    );
-
-    if (!updatedOrder) {
-      const latestOrder = await Order.findById(req.params.id);
-      if (!latestOrder) {
-        return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
-      }
-
-      return res.status(400).json({
-        message: `Transisi status tidak valid: ${latestOrder.status} ke ${status}`
-      });
-    }
-
-    if (status === 'Dibatalkan') {
-      try {
-        await restoreStock(order.items);
-      } catch (error) {
-        console.error('Pengembalian stok pembatalan gagal:', error.message);
-        return res.status(500).json({
-          message: 'Pesanan dibatalkan, tetapi stok gagal dikembalikan'
-        });
-      }
-    }
-
-    res.json({
-      message: 'Status pesanan berhasil diperbarui',
-      data: updatedOrder
+    return res.status(400).json({
+      message: `Transisi status tidak valid: ${latestOrder.status} ke ${status}`
     });
-  } catch (error) {
-    console.error('Gagal memperbarui status pesanan:', error.message);
-    res.status(500).json({ message: 'Gagal memperbarui status pesanan' });
   }
+
+  if (status === 'Dibatalkan') {
+    await restoreStock(order.items);
+  }
+
+  res.json({
+    message: 'Status pesanan berhasil diperbarui',
+    data: updatedOrder
+  });
 };

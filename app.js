@@ -12,6 +12,7 @@ const stockRoute = require('./routes/stockRoutes');
 const cartRoute = require('./routes/cartRoutes');
 const orderRoute = require('./routes/orderRoutes');
 const transactionRoute = require('./routes/transactionRoutes');
+const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
@@ -34,12 +35,8 @@ app.use('/api/cart', cartRoute);
 app.use('/api/orders', orderRoute);
 app.use('/api/transactions', transactionRoute);
 
-// Menangani endpoint yang tidak ditemukan
-app.use((req, res) => {
-  res.status(404).json({
-    message: 'Endpoint tidak ditemukan'
-  });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Menjalankan server lokal
 if (require.main === module) {
