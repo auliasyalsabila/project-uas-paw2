@@ -2,7 +2,8 @@
 const Product = require('../models/productModel');
 const Stock = require('../models/stockModel');
 const Cart = require('../models/cartModel');
-const { errorHttp } = require('../middlewares/errorHandler');
+const Category = require('../models/categoryModel');
+const { errorHttp } = require('../middleware/errorHandler');
 const { parsePagination, parseSort, parseFields } = require('../utils/queryHelper');
 
 exports.getAll = async (req, res) => {
@@ -70,11 +71,25 @@ exports.getById = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
+  if (req.body?.kategori !== undefined) {
+    const category = await Category.exists({ _id: req.body.kategori });
+    if (!category) {
+      throw errorHttp(404, 'Kategori tidak ditemukan');
+    }
+  }
+
   const product = await Product.create(req.body ?? {});
   res.status(201).json(product);
 };
 
 exports.update = async (req, res) => {
+  if (req.body?.kategori !== undefined) {
+    const category = await Category.exists({ _id: req.body.kategori });
+    if (!category) {
+      throw errorHttp(404, 'Kategori tidak ditemukan');
+    }
+  }
+
   const product = await Product.findByIdAndUpdate(
     req.params.id,
     req.body ?? {},

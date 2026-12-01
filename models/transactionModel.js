@@ -25,4 +25,12 @@ const transactionSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+transactionSchema.index(
+  { pesanan: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { statusPembayaran: 'Berhasil' }
+  }
+);
+
 module.exports = mongoose.model('Transaction', transactionSchema);

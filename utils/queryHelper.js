@@ -1,4 +1,4 @@
-const { errorHttp } = require('../middlewares/errorHandler');
+const { errorHttp } = require('../middleware/errorHandler');
 
 const angkaAman = (nilai, bawaan, min, maks) => {
   const angka = parseInt(nilai, 10);
@@ -9,7 +9,7 @@ const angkaAman = (nilai, bawaan, min, maks) => {
 };
 
 const parsePagination = (query) => {
-  const page = angkaAman(query.page, 1, 1, Number.MAX_SAFE_INTEGER);
+  const page = angkaAman(query.page, 1, 1, 100000);
   const limit = angkaAman(query.limit, 10, 1, 50);
   return { page, limit, skip: (page - 1) * limit };
 };

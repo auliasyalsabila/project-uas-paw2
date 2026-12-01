@@ -4,7 +4,7 @@ Backend REST API untuk toko alat tulis ATKMart, dibuat dengan Node.js, Express, 
 
 ## Prasyarat
 
-- Node.js LTS versi 20 atau lebih baru, dikelola melalui NVM.
+- Node.js versi 20.19.0 atau lebih baru, dikelola melalui NVM.
 - MongoDB lokal atau database MongoDB Atlas.
 
 ## Instalasi dan menjalankan
@@ -15,6 +15,7 @@ Copy-Item .env.example .env
 ```
 
 Isi `MONGODB_URI` sesuai alamat MongoDB dan ganti `JWT_SECRET` dengan secret acak yang kuat. `JWT_EXPIRES_IN` menentukan masa berlaku token (default `1d`); `PORT` bersifat opsional dan default-nya `5000`.
+`CORS_ORIGIN` dapat berisi daftar origin yang dipisahkan koma, misalnya `http://localhost:5173,http://localhost:3000`. Bila kosong atau tidak diatur, semua origin diizinkan.
 
 Jalankan mode pengembangan dengan restart otomatis:
 
@@ -80,6 +81,33 @@ Semua endpoint diawali `/api`. Endpoint GET produk, kategori, dan stok bersifat 
 | POST | `/api/transactions/pay` | Ya | Tidak | `{"pesanan":"<ObjectId>","metodePembayaran":"Transfer Bank"}` |
 
 Status pesanan yang dapat diubah admin: `Menunggu Pembayaran` → `Dibatalkan`; `Diproses` → `Siap Diambil` atau `Dibatalkan`; `Siap Diambil` → `Selesai`. Pembayaran mengubah status `Menunggu Pembayaran` menjadi `Diproses`.
+
+## Pagination dan filter
+
+Respons berhalaman untuk `GET /api/products`, `GET /api/orders`, dan `GET /api/transactions` berbentuk `{ data, page, limit, total, totalPages }`. Nilai bawaan `limit` adalah 10, maksimum limit 50, minimum page 1, dan maksimum page 100000.
+
+Parameter yang tersedia:
+
+- `page` dan `limit`: semua endpoint berhalaman.
+- `sort`: `namaProduk`, `harga`, atau `createdAt` untuk produk; `createdAt` atau `totalHarga` untuk pesanan; `createdAt` untuk transaksi. Awalan `-` untuk urutan menurun.
+- `fields`: pilihan field produk yang dipisahkan koma.
+- `nama`, `kategori`, `hargaMin`, `hargaMax`: filter produk.
+- `status`: filter pesanan dengan nilai status yang valid.
+- `metodePembayaran`, `statusPembayaran`: filter transaksi.
+
+Contoh:
+
+- Produk: `GET /api/products?page=1&limit=10&sort=-harga&fields=namaProduk,harga,gambar&nama=pulpen&hargaMin=1000&hargaMax=10000`
+- Pesanan: `GET /api/orders?page=1&limit=10&sort=-createdAt&status=Menunggu%20Pembayaran`
+- Transaksi: `GET /api/transactions?page=1&limit=10&sort=-createdAt&metodePembayaran=Transfer%20Bank&statusPembayaran=Berhasil`
+
+Data kembar menghasilkan kode 409: email terdaftar, nama kategori kembar, atau stok produk sudah tersedia. Kesalahan API menggunakan JSON `{ "message": "Pesan" }`; kesalahan validasi menggunakan `{ "message": "Data tidak valid", "detail": [...] }`.
+
+Setiap item pesanan menyimpan salinan `namaProduk` dan `gambar` saat checkout. Front end harus memakai `item.namaProduk` dan `item.gambar`; `item.produk` dapat bernilai `null` apabila produk telah dihapus.
+
+## Keputusan desain
+
+Stok tidak memiliki endpoint DELETE karena mengikuti siklus hidup produk: menghapus produk juga menghapus stoknya, sedangkan barang habis diatur dengan mengubah stok menjadi 0. Keranjang dikosongkan otomatis setelah checkout berhasil. Pemeriksaan stok yang menentukan dilakukan saat checkout secara atomik, dan total harga selalu dihitung oleh server saat checkout berdasarkan harga produk saat itu.
 
 ## Catatan untuk front end
 

@@ -11,7 +11,12 @@ const productSchema = new mongoose.Schema({
   },
   harga: {
     type: Number,
-    required: true
+    required: true,
+    min: [1, 'Harga harus lebih dari 0'],
+    validate: {
+      validator: Number.isInteger,
+      message: 'Harga harus bilangan bulat'
+    }
   },
   kategori: {
     type: mongoose.Schema.Types.ObjectId,

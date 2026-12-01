@@ -12,11 +12,23 @@ const stockRoute = require('./routes/stockRoutes');
 const cartRoute = require('./routes/cartRoutes');
 const orderRoute = require('./routes/orderRoutes');
 const transactionRoute = require('./routes/transactionRoutes');
-const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-app.use(cors());
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || corsOrigins.length === 0 || corsOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  }
+}));
 app.use(express.json());
 
 // Halaman utama

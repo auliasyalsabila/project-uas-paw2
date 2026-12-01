@@ -2,21 +2,20 @@
 const Order = require('../models/orderModel');
 const Cart = require('../models/cartModel');
 const Stock = require('../models/stockModel');
-const { errorHttp } = require('../middlewares/errorHandler');
+const { errorHttp } = require('../middleware/errorHandler');
 const { parsePagination, parseSort } = require('../utils/queryHelper');
 
 const restoreStock = async (updates) => {
-  const results = await Promise.all(
-    updates.map((item) =>
-      Stock.updateOne(
-        { produk: item.productId || item.produk },
-        { $inc: { jumlahStok: item.jumlah } }
-      )
-    )
-  );
+  for (const item of updates) {
+    const productId = item.productId || item.produk;
+    const result = await Stock.updateOne(
+      { produk: productId },
+      { $inc: { jumlahStok: item.jumlah } }
+    );
 
-  if (results.some((result) => result.matchedCount !== 1)) {
-    throw new Error('Sebagian stok pesanan tidak ditemukan');
+    if (result.matchedCount === 0) {
+      console.warn(`Stok produk tidak ditemukan saat restorasi: ${productId}`);
+    }
   }
 };
 
@@ -113,6 +112,8 @@ exports.checkout = async (req, res) => {
 
       orderItems.push({
         produk: item.produk._id,
+        namaProduk: item.produk.namaProduk,
+        gambar: item.produk.gambar,
         jumlah: item.jumlah,
         harga
       });

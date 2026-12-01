@@ -3,7 +3,7 @@ const User = require('../models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { validateRegister, validateLogin } = require('../config/validation');
-const { errorHttp } = require('../middlewares/errorHandler');
+const { errorHttp } = require('../middleware/errorHandler');
 
 exports.register = async (req, res) => {
   const { error, value } = validateRegister(req.body ?? {});

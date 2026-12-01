@@ -27,7 +27,6 @@ const validateObjectId = ({ params = [], query = [], body = [], requiredBody = [
     }
 
     normalizeValues(req.params, params);
-    normalizeValues(req.query, query);
     normalizeValues(req.body, [...body, ...requiredBody]);
     next();
   };

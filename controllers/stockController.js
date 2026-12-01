@@ -1,6 +1,7 @@
 
 const Stock = require('../models/stockModel');
-const { errorHttp } = require('../middlewares/errorHandler');
+const Product = require('../models/productModel');
+const { errorHttp } = require('../middleware/errorHandler');
 
 exports.getAll = async (req, res) => {
   const stocks = await Stock.find().populate('produk');
@@ -20,6 +21,11 @@ exports.getByProduct = async (req, res) => {
 
 exports.create = async (req, res) => {
   const body = req.body ?? {};
+  const product = await Product.exists({ _id: body.produk });
+  if (!product) {
+    throw errorHttp(404, 'Produk tidak ditemukan');
+  }
+
   const existingStock = await Stock.findOne({
     produk: body.produk
   });

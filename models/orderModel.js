@@ -12,6 +12,12 @@ const orderSchema = new mongoose.Schema({
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Product'
     },
+    namaProduk: {
+      type: String
+    },
+    gambar: {
+      type: String
+    },
     jumlah: {
       type: Number,
       required: true

@@ -76,36 +76,36 @@ exports.pay = async (req, res) => {
     return res.status(403).json({ message: 'Akses ditolak' });
   }
 
-  if (order.status !== 'Menunggu Pembayaran') {
+  const updatedOrder = await Order.findOneAndUpdate(
+    { _id: pesanan, status: 'Menunggu Pembayaran' },
+    { status: 'Diproses' },
+    { new: true }
+  );
+
+  if (!updatedOrder) {
     return res.status(400).json({
       message: 'Pesanan tidak dalam status menunggu pembayaran'
     });
   }
 
-  const existingTransaction = await Transaction.findOne({
-    pesanan,
-    statusPembayaran: 'Berhasil'
-  });
-
-  if (existingTransaction) {
-    return res.status(400).json({
-      message: 'Pesanan sudah dibayar'
+  try {
+    const transaction = await Transaction.create({
+      pesanan,
+      metodePembayaran: metodePembayaran.trim(),
+      jumlahPembayaran: order.totalHarga,
+      statusPembayaran: 'Berhasil',
+      tanggalPembayaran: new Date()
     });
+
+    return res.status(201).json({
+      message: 'Simulasi pembayaran berhasil',
+      data: transaction
+    });
+  } catch (error) {
+    await Order.findOneAndUpdate(
+      { _id: pesanan, status: 'Diproses' },
+      { status: 'Menunggu Pembayaran' }
+    );
+    throw error;
   }
-
-  const transaction = await Transaction.create({
-    pesanan,
-    metodePembayaran: metodePembayaran.trim(),
-    jumlahPembayaran: order.totalHarga,
-    statusPembayaran: 'Berhasil',
-    tanggalPembayaran: new Date()
-  });
-
-  order.status = 'Diproses';
-  await order.save();
-
-  res.status(201).json({
-    message: 'Simulasi pembayaran berhasil',
-    data: transaction
-  });
 };
